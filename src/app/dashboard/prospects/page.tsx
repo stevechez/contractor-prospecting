@@ -2,6 +2,7 @@ import { AddProspectDialog } from "@/components/dashboard/add-prospect-dialog";
 import { ProspectsFilters } from "@/components/dashboard/prospects-filters";
 import { ProspectsTable } from "@/components/dashboard/prospects-table";
 import { createClient } from "@/lib/supabase/server";
+
 import {
   prospectPriorities,
   prospectStatuses,
