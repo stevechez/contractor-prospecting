@@ -3,15 +3,17 @@ import { EditProspectDialog } from "@/components/dashboard/edit-prospect-dialog"
 import { ProspectPriorityBadge } from "@/components/dashboard/prospect-priority-badge";
 import { ProspectStatusBadge } from "@/components/dashboard/prospect-status-badge";
 import { Button } from "@/components/ui/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import type { Prospect } from "@/types/prospect";
+import { EmptyState } from "@/components/dashboard/empty-state";
+import {
+  ArrowUpRight,
+  Building2,
+  Globe2,
+  Mail,
+  MapPin,
+  Phone,
+  Search,
+} from "lucide-react";
 import Link from "next/link";
 
 type ProspectsTableProps = {
@@ -25,103 +27,165 @@ export function ProspectsTable({
 }: ProspectsTableProps) {
   if (prospects.length === 0) {
     return (
-      <div className="rounded-lg border bg-background p-8 text-center">
-        <h2 className="text-lg font-semibold">
-          {hasFilters ? "No matching prospects" : "No prospects yet"}
-        </h2>
-        <p className="mx-auto mt-2 max-w-md text-sm text-muted-foreground">
-          {hasFilters
+      <EmptyState
+        title={hasFilters ? "No matching prospects" : "No prospects yet"}
+        description={
+          hasFilters
             ? "Try clearing your filters or searching for a different company, trade, city, or contact."
-            : "Add your first contractor prospect. Start with a local business that has a weak website, no website, or poor follow-up."}
-        </p>
-      </div>
+            : "Add your first contractor prospect. Start with a local business that has a weak website, no website, or poor follow-up."
+        }
+      />
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-lg border bg-background">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Company</TableHead>
-            <TableHead>Trade</TableHead>
-            <TableHead>City</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead>Priority</TableHead>
-            <TableHead>Contact</TableHead>
-            <TableHead className="w-[220px] text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
+    <section className="grid gap-4">
+      {prospects.map((prospect) => (
+        <ProspectCard key={prospect.id} prospect={prospect} />
+      ))}
+    </section>
+  );
+}
 
-        <TableBody>
-          {prospects.map((prospect) => (
-            <TableRow key={prospect.id}>
-              <TableCell>
-                <div className="space-y-1">
-                  <p className="font-medium">{prospect.company_name}</p>
+function ProspectCard({ prospect }: { prospect: Prospect }) {
+  return (
+    <section className="group rounded-3xl border bg-card p-6 text-card-foreground shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md">
+      <div className="flex flex-col justify-between gap-6 xl:flex-row xl:items-start">
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+                Prospect
+              </p>
 
-                  {prospect.website_url ? (
-                    <a
-                      href={prospect.website_url}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs text-muted-foreground underline underline-offset-2"
-                    >
-                      Website
-                    </a>
-                  ) : (
-                    <p className="text-xs text-muted-foreground">No website</p>
-                  )}
-                </div>
-              </TableCell>
+              <Link
+                href={`/dashboard/prospects/${prospect.id}`}
+                className="mt-2 inline-flex max-w-full items-start gap-2 text-2xl font-semibold tracking-tight transition hover:text-primary"
+              >
+                <span className="break-words">{prospect.company_name}</span>
+                <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+              </Link>
 
-              <TableCell>{prospect.trade ?? "—"}</TableCell>
-              <TableCell>{prospect.city ?? "—"}</TableCell>
+              <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted-foreground">
+                <span className="inline-flex items-center gap-1.5">
+                  <Building2 className="h-4 w-4" />
+                  {prospect.trade ?? "Unknown trade"}
+                </span>
 
-              <TableCell>
-                <ProspectStatusBadge status={prospect.status} />
-              </TableCell>
+                {prospect.city ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin className="h-4 w-4" />
+                    {prospect.city}
+                  </span>
+                ) : null}
 
-              <TableCell>
-                <ProspectPriorityBadge priority={prospect.priority} />
-              </TableCell>
+                {prospect.website_url ? (
+                  <a
+                    href={prospect.website_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1.5 underline underline-offset-4 transition hover:text-foreground"
+                  >
+                    <Globe2 className="h-4 w-4" />
+                    Website
+                  </a>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5">
+                    <Globe2 className="h-4 w-4" />
+                    No website
+                  </span>
+                )}
+              </div>
+            </div>
 
-              <TableCell>
-                <div className="space-y-1 text-sm">
-                  <p>{prospect.contact_name ?? "—"}</p>
-                  {prospect.phone ? (
-                    <p className="text-xs text-muted-foreground">
-                      {prospect.phone}
-                    </p>
-                  ) : null}
-                  {prospect.email ? (
-                    <p className="text-xs text-muted-foreground">
-                      {prospect.email}
-                    </p>
-                  ) : null}
-                </div>
-              </TableCell>
+            <div className="hidden shrink-0 rounded-2xl border bg-background/50 px-4 py-3 text-right md:block">
+              <p className="text-xs font-medium text-muted-foreground">
+                Updated
+              </p>
+              <p className="mt-1 text-sm font-semibold">
+                {formatDate(prospect.updated_at)}
+              </p>
+            </div>
+          </div>
 
-              <TableCell>
-                <div className="flex justify-end gap-2">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/dashboard/prospects/${prospect.id}`}>
-                      View
-                    </Link>
-                  </Button>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <ProspectStatusBadge status={prospect.status} />
+            <ProspectPriorityBadge priority={prospect.priority} />
+          </div>
 
-                  <EditProspectDialog prospect={prospect} />
+          {prospect.notes_summary ? (
+            <p className="mt-5 line-clamp-2 text-sm leading-6 text-muted-foreground">
+              {prospect.notes_summary}
+            </p>
+          ) : (
+            <p className="mt-5 text-sm leading-6 text-muted-foreground">
+              No summary yet. Open the prospect to add context, audits, outreach
+              assets, follow-ups, and next actions.
+            </p>
+          )}
 
-                  <DeleteProspectButton
-                    prospectId={prospect.id}
-                    companyName={prospect.company_name}
-                  />
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
+          <div className="mt-5 flex flex-wrap gap-3 text-sm text-muted-foreground">
+            {prospect.contact_name ? (
+              <span className="inline-flex items-center rounded-full border bg-background/50 px-3 py-1.5">
+                {prospect.contact_name}
+              </span>
+            ) : null}
+
+            {prospect.phone ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/50 px-3 py-1.5">
+                <Phone className="h-3.5 w-3.5" />
+                {prospect.phone}
+              </span>
+            ) : null}
+
+            {prospect.email ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-background/50 px-3 py-1.5">
+                <Mail className="h-3.5 w-3.5" />
+                {prospect.email}
+              </span>
+            ) : null}
+          </div>
+        </div>
+
+        <div className="flex shrink-0 flex-col gap-3 xl:min-w-[260px]">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-1">
+            <InfoStat label="Created" value={formatDate(prospect.created_at)} />
+            <InfoStat label="Updated" value={formatDate(prospect.updated_at)} />
+          </div>
+
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-start xl:justify-end">
+            <Button asChild variant="outline" size="sm">
+              <Link href={`/dashboard/prospects/${prospect.id}`}>View</Link>
+            </Button>
+
+            <EditProspectDialog prospect={prospect} />
+
+            <DeleteProspectButton
+              prospectId={prospect.id}
+              companyName={prospect.company_name}
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function InfoStat({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-2xl border bg-background/50 p-4">
+      <p className="text-xs font-medium text-muted-foreground">{label}</p>
+      <p className="mt-1 text-sm font-semibold">{value}</p>
     </div>
   );
+}
+
+function formatDate(value: string | null | undefined) {
+  if (!value) return "—";
+
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  }).format(new Date(value));
 }

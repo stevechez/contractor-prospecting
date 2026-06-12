@@ -1,8 +1,12 @@
-import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import type { Prospect } from "@/types/prospect";
 import { notFound } from "next/navigation";
 import { headers } from "next/headers";
+import { ReportShell } from "@/components/reports/report-shell";
+import { ReportSection } from "@/components/reports/report-section";
+import { ReportMetricCard } from "@/components/reports/report-metric-card";
+import { ReportFindingCard } from "@/components/reports/report-finding-card";
+import { BarChart3, Eye, Target } from "lucide-react";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -30,14 +34,6 @@ type Audit = {
   missed_opportunities: string | null;
   suggested_offer_angle: string | null;
   recommended_next_step: string | null;
-  created_at: string;
-};
-
-type GeneratedAsset = {
-  id: string;
-  asset_type: string;
-  title: string | null;
-  content: string;
   created_at: string;
 };
 
@@ -98,7 +94,7 @@ export default async function PublicReportPage({
     console.error("Failed to record report view:", viewInsertError.message);
   }
 
-  const [prospectResult, latestAuditResult, assetsResult] = await Promise.all([
+  const [prospectResult, latestAuditResult] = await Promise.all([
     supabase
       .from("prospects")
       .select(
@@ -143,20 +139,6 @@ export default async function PublicReportPage({
       .order("created_at", { ascending: false })
       .limit(1)
       .maybeSingle(),
-
-    supabase
-      .from("generated_assets")
-      .select(
-        `
-        id,
-        asset_type,
-        title,
-        content,
-        created_at
-      `,
-      )
-      .eq("prospect_id", share.prospect_id)
-      .order("created_at", { ascending: false }),
   ]);
 
   if (prospectResult.error || !prospectResult.data) {
@@ -167,179 +149,110 @@ export default async function PublicReportPage({
     throw new Error(latestAuditResult.error.message);
   }
 
-  if (assetsResult.error) {
-    throw new Error(assetsResult.error.message);
-  }
-
   const prospect = prospectResult.data as Prospect;
   const latestAudit = latestAuditResult.data as Audit | null;
-  const assets = (assetsResult.data ?? []) as GeneratedAsset[];
-
-  const landingPageAssets = assets.filter(
-    (asset) => asset.asset_type === "landing_page_copy",
-  );
-  const latestLandingPage = landingPageAssets[0] ?? null;
 
   return (
-    <div className="min-h-screen bg-muted/30">
-      <header className="border-b bg-background">
-        <div className="mx-auto flex h-16 max-w-5xl items-center justify-between px-4">
-          <div>
-            <p className="text-sm font-semibold">Business Growth Report</p>
-            <p className="text-xs text-muted-foreground">
-              Prepared for {prospect.company_name}
-            </p>
-          </div>
+    <ReportShell
+      title={`${prospect.company_name} Lead Recovery Report`}
+      subtitle={`${prospect.trade ?? "Contractor"}${
+        prospect.city ? ` • ${prospect.city}` : ""
+      }`}
+      eyebrow="Contractor Lead Recovery"
+    >
+      <section className="grid gap-4 md:grid-cols-3">
+        <ReportMetricCard
+          label="Audit Score"
+          value={latestAudit?.overall_score ?? "—"}
+          description="A snapshot of the current lead recovery opportunity."
+          icon={BarChart3}
+        />
+
+        <ReportMetricCard
+          label="Main Opportunity"
+          value="Faster Follow-Up"
+          description="Most lost leads happen when response is delayed, unclear, or inconsistent."
+          icon={Target}
+        />
+
+        <ReportMetricCard
+          label="Priority"
+          value="High Impact"
+          description="Small process improvements can recover jobs already coming in."
+          icon={Eye}
+        />
+      </section>
+
+      <ReportSection
+        title="What We Found"
+        description="These are the main areas where potential customers may be dropping off before booking."
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <ReportFindingCard
+            title="Website Quality"
+            value={latestAudit?.website_quality}
+          />
+
+          <ReportFindingCard
+            title="Trust Issues"
+            value={latestAudit?.trust_issues}
+            tone="warning"
+          />
+
+          <ReportFindingCard
+            title="Conversion Issues"
+            value={latestAudit?.conversion_issues}
+            tone="warning"
+          />
+
+          <ReportFindingCard
+            title="Missed Opportunities"
+            value={latestAudit?.missed_opportunities}
+            tone="warning"
+          />
         </div>
-      </header>
+      </ReportSection>
 
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-8">
-        <section className="rounded-2xl border bg-background p-8 shadow-sm">
-          <p className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
-            Local Business Growth Report
+      <ReportSection
+        title="Suggested Fix"
+        description="The recommended first move based on the audit."
+      >
+        <div className="rounded-2xl border bg-background/50 p-6">
+          <p className="whitespace-pre-wrap text-base leading-7 text-muted-foreground">
+            {latestAudit?.recommended_next_step ||
+              "A recommended next step has not been added yet."}
           </p>
+        </div>
+      </ReportSection>
 
-          <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_180px] lg:items-start">
-            <div>
-              <h1 className="text-4xl font-bold tracking-tight">
-                {prospect.company_name}
-              </h1>
-
-              <p className="mt-3 text-lg text-muted-foreground">
-                {prospect.trade ?? "Local service business"}
-                {prospect.city ? ` serving ${prospect.city}` : ""}
-              </p>
-
-              {prospect.notes_summary ? (
-                <p className="mt-6 max-w-3xl whitespace-pre-wrap text-muted-foreground">
-                  {prospect.notes_summary}
-                </p>
-              ) : null}
-            </div>
-
-            <div className="rounded-xl border bg-muted/30 p-5 text-center">
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                Audit Score
-              </p>
-              <p className="mt-2 text-4xl font-bold">
-                {latestAudit?.overall_score ?? "—"}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">out of 100</p>
-            </div>
-          </div>
-        </section>
-
-        <section className="grid gap-6 lg:grid-cols-2">
-          <PublicReportCard title="Current Website / Presence">
-            {latestAudit ? (
-              <div className="space-y-4">
-                <PublicReportBlock
-                  label="Website Quality"
-                  value={latestAudit.website_quality}
-                />
-                <PublicReportBlock
-                  label="Trust Issues"
-                  value={latestAudit.trust_issues}
-                />
-                <PublicReportBlock
-                  label="Conversion Issues"
-                  value={latestAudit.conversion_issues}
-                />
-              </div>
-            ) : (
-              <EmptyReportText text="No audit is available yet." />
-            )}
-          </PublicReportCard>
-
-          <PublicReportCard title="Opportunity">
-            {latestAudit ? (
-              <div className="space-y-4">
-                <PublicReportBlock
-                  label="Missed Opportunities"
-                  value={latestAudit.missed_opportunities}
-                />
-                <PublicReportBlock
-                  label="Suggested Offer Angle"
-                  value={latestAudit.suggested_offer_angle}
-                />
-                <PublicReportBlock
-                  label="Recommended Next Step"
-                  value={latestAudit.recommended_next_step}
-                />
-              </div>
-            ) : (
-              <EmptyReportText text="No opportunity section is available yet." />
-            )}
-          </PublicReportCard>
-        </section>
-
-        <PublicReportCard title="Landing Page Draft">
-          {latestLandingPage ? (
-            <pre className="whitespace-pre-wrap rounded-lg bg-muted p-5 text-sm">
-              {latestLandingPage.content}
-            </pre>
-          ) : (
-            <EmptyReportText text="No landing page draft is available yet." />
-          )}
-        </PublicReportCard>
-
-        <section className="rounded-2xl border bg-background p-8 text-center shadow-sm">
-          <h2 className="text-2xl font-bold tracking-tight">
-            Recommended Next Step
-          </h2>
-          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
-            Review the opportunities above and decide whether the current online
-            presence is helping or hurting estimate requests, trust, and local
-            customer conversion.
+      <ReportSection
+        title="Why This Matters"
+        description="Lead recovery is usually about small response improvements, not a complete rebuild."
+      >
+        <div className="rounded-2xl border bg-background/50 p-6">
+          <p className="text-base leading-7 text-muted-foreground">
+            When a potential customer calls, submits a form, or requests an
+            estimate, the first few minutes matter. A simple system for missed
+            calls, fast replies, clear intake, and consistent follow-up can help
+            recover opportunities that are already coming in.
           </p>
+        </div>
+      </ReportSection>
 
-          {prospect.website_url ? (
-            <div className="mt-6">
-              <Button asChild>
-                <a href={prospect.website_url} target="_blank" rel="noreferrer">
-                  Visit Current Website
-                </a>
-              </Button>
-            </div>
-          ) : null}
-        </section>
-      </main>
-    </div>
+      <ReportSection
+        title="Next Step"
+        description="A simple way to turn this into action."
+      >
+        <div className="rounded-2xl border bg-primary p-6 text-primary-foreground">
+          <h3 className="text-xl font-semibold">Want help fixing this?</h3>
+
+          <p className="mt-2 text-sm leading-6 opacity-90">
+            I can help set up a simple lead response system so new inquiries are
+            captured, followed up with, and easier to turn into booked
+            estimates.
+          </p>
+        </div>
+      </ReportSection>
+    </ReportShell>
   );
-}
-
-function PublicReportCard({
-  title,
-  children,
-}: {
-  title: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="rounded-2xl border bg-background p-6 shadow-sm">
-      <h2 className="text-xl font-bold tracking-tight">{title}</h2>
-      <div className="mt-5">{children}</div>
-    </section>
-  );
-}
-
-function PublicReportBlock({
-  label,
-  value,
-}: {
-  label: string;
-  value: string | null;
-}) {
-  return (
-    <div>
-      <h3 className="text-sm font-semibold">{label}</h3>
-      <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
-        {value || "—"}
-      </p>
-    </div>
-  );
-}
-
-function EmptyReportText({ text }: { text: string }) {
-  return <p className="text-sm text-muted-foreground">{text}</p>;
 }

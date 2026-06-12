@@ -24,6 +24,8 @@ import { GenerateLandingPageButton } from "@/components/dashboard/generate-landi
 import { GenerateReportFollowUpButton } from "@/components/dashboard/generate-report-follow-up-button";
 import { ReportShareControls } from "@/components/dashboard/report-share-controls";
 import { UpdateFollowupOutcomeForm } from "@/components/dashboard/update-followup-outcome-form";
+import { ActionStatusBadge } from "@/components/dashboard/action-status-badge";
+import { EmptyState } from "@/components/dashboard/empty-state";
 
 type ProspectDetailPageProps = {
   params: Promise<{
@@ -310,53 +312,102 @@ export default async function ProspectDetailPage({
   });
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-start">
-        <div className="space-y-3">
-          <Button asChild variant="outline" size="sm">
-            <Link href="/dashboard/prospects">← Back to prospects</Link>
-          </Button>
+    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 md:px-8">
+      <section className="rounded-3xl border bg-card p-6 text-card-foreground shadow-sm md:p-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-start">
+          <div className="space-y-4">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/dashboard/prospects">← Back to prospects</Link>
+            </Button>
 
-          <div>
-            <h1 className="text-3xl font-bold tracking-tight">
-              {prospect.company_name}
-            </h1>
-            <p className="text-muted-foreground">
-              {prospect.trade ?? "Unknown trade"}
-              {prospect.city ? ` • ${prospect.city}` : ""}
-            </p>
+            <div>
+              <p className="text-xs font-medium uppercase tracking-[0.22em] text-muted-foreground">
+                Prospect Profile
+              </p>
+
+              <h1 className="mt-2 text-3xl font-bold tracking-tight md:text-5xl">
+                {prospect.company_name}
+              </h1>
+
+              <p className="mt-2 text-base text-muted-foreground">
+                {prospect.trade ?? "Unknown trade"}
+                {prospect.city ? ` • ${prospect.city}` : ""}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <ProspectStatusBadge status={prospect.status} />
+              <ProspectPriorityBadge priority={prospect.priority} />
+            </div>
           </div>
 
           <div className="flex flex-wrap gap-2">
-            <ProspectStatusBadge status={prospect.status} />
-            <ProspectPriorityBadge priority={prospect.priority} />
+            <Button asChild variant="outline">
+              <Link href={`/dashboard/prospects/${prospect.id}/preview`}>
+                Preview report
+              </Link>
+            </Button>
+
+            <EditProspectDialog prospect={prospect} />
           </div>
         </div>
-
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline">
-            <Link href={`/dashboard/prospects/${prospect.id}/preview`}>
-              Preview report
-            </Link>
-          </Button>
-
-          <EditProspectDialog prospect={prospect} />
-        </div>
-      </div>
+      </section>
 
       <ProspectHealthCard prospect={prospect} health={prospectHealth} />
 
       <Tabs defaultValue="overview" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2 md:grid-cols-4 lg:grid-cols-8">
-          <TabsTrigger value="overview">Overview</TabsTrigger>
-          <TabsTrigger value="activity">Activity</TabsTrigger>
-          <TabsTrigger value="next-actions">Next Actions</TabsTrigger>
-          <TabsTrigger value="report">Report</TabsTrigger>
-          <TabsTrigger value="audit">Audit</TabsTrigger>
-          <TabsTrigger value="assets">Assets</TabsTrigger>
-          <TabsTrigger value="followups">Follow-ups</TabsTrigger>
-          <TabsTrigger value="notes">Notes</TabsTrigger>
-        </TabsList>
+        <div className="overflow-x-auto rounded-2xl border bg-card p-2 shadow-sm">
+          <TabsList className="grid min-w-[920px] grid-cols-8 bg-muted/60">
+            <TabsTrigger
+              value="overview"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Overview
+            </TabsTrigger>
+            <TabsTrigger
+              value="activity"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Activity
+            </TabsTrigger>
+            <TabsTrigger
+              value="next-actions"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Next Actions
+            </TabsTrigger>
+            <TabsTrigger
+              value="report"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Report
+            </TabsTrigger>
+            <TabsTrigger
+              value="audit"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Audit
+            </TabsTrigger>
+            <TabsTrigger
+              value="assets"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Assets
+            </TabsTrigger>
+            <TabsTrigger
+              value="followups"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Follow-ups
+            </TabsTrigger>
+            <TabsTrigger
+              value="notes"
+              className="whitespace-nowrap px-3 text-xs sm:text-sm"
+            >
+              Notes
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
         <TabsContent value="overview">
           <OverviewTab prospect={prospect} />
@@ -417,9 +468,9 @@ function ProspectHealthCard({
           : "Cold";
 
   return (
-    <section className="rounded-lg border bg-background p-6">
+    <section className="rounded-3xl border bg-card p-6 text-card-foreground shadow-sm md:p-8">
       <div className="grid gap-6 lg:grid-cols-[180px_1fr_260px] lg:items-start">
-        <div className="rounded-xl border bg-muted/30 p-5 text-center">
+        <div className="rounded-3xl border bg-background/50 p-6 text-center shadow-sm">
           <p className="text-xs uppercase tracking-wide text-muted-foreground">
             Lead Health
           </p>
@@ -438,7 +489,7 @@ function ProspectHealthCard({
               {health.reasons.slice(0, 5).map((reason) => (
                 <span
                   key={reason}
-                  className="rounded-full border bg-muted/40 px-2.5 py-1 text-xs text-muted-foreground"
+                  className="rounded-full border bg-background/70 px-3 py-1 text-xs font-medium text-muted-foreground shadow-sm"
                 >
                   {reason}
                 </span>
@@ -809,19 +860,19 @@ function ReportTab({
       <ReportShareControls prospectId={prospect.id} activeShare={activeShare} />
 
       <section className="grid gap-6 lg:grid-cols-3">
-        <div className="rounded-lg border bg-background p-6">
+        <div className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
           <p className="text-sm text-muted-foreground">Total views</p>
           <p className="mt-2 text-3xl font-bold">{views.length}</p>
         </div>
 
-        <div className="rounded-lg border bg-background p-6">
+        <div className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
           <p className="text-sm text-muted-foreground">Last viewed</p>
           <p className="mt-2 text-lg font-semibold">
             {lastViewedAt ? formatDateTime(lastViewedAt) : "Not viewed yet"}
           </p>
         </div>
 
-        <div className="rounded-lg border bg-background p-6">
+        <div className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
           <p className="text-sm text-muted-foreground">Share status</p>
           <p className="mt-2 text-lg font-semibold">
             {activeShare ? "Active link" : "No active link"}
@@ -829,7 +880,7 @@ function ReportTab({
         </div>
       </section>
 
-      <section className="rounded-lg border bg-background p-6">
+      <section className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
           <div>
             <h2 className="text-lg font-semibold">Report Actions</h2>
@@ -850,18 +901,19 @@ function ReportTab({
         </div>
       </section>
 
-      <section className="rounded-lg border bg-background p-6">
+      <section className="rounded-2xl border bg-card p-6 text-card-foreground shadow-sm">
         <h2 className="text-lg font-semibold">View Timeline</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Each public report page load is recorded as a view.
         </p>
 
         {sortedViews.length === 0 ? (
-          <div className="mt-6 rounded-lg border border-dashed p-6 text-center">
-            <h3 className="font-medium">No views yet</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Once someone opens the public report link, views will appear here.
-            </p>
+          <div className="mt-6">
+            <EmptyState
+              title="No views yet"
+              description="Once someone opens the public report link, views will appear here."
+              className="bg-background/40 p-6"
+            />
           </div>
         ) : (
           <div className="mt-6 space-y-3">
@@ -939,7 +991,7 @@ function ActivityTypeBadge({ type }: { type: ActivityItem["type"] }) {
 
   return (
     <span
-      className={`rounded-full border px-2 py-0.5 text-xs font-medium ${classMap[type]}`}
+      className={`inline-flex rounded-full border px-3 py-1 text-xs font-semibold leading-none shadow-sm ${classMap[type]}`}
     >
       {labelMap[type]}
     </span>
@@ -1325,12 +1377,7 @@ function EmptySection({
   description: string;
 }) {
   return (
-    <section className="rounded-lg border border-dashed bg-background p-10 text-center">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-        {description}
-      </p>
-    </section>
+    <EmptyState title={title} description={description} className="bg-card" />
   );
 }
 
@@ -1575,7 +1622,7 @@ function getDaysSince(value: string) {
 
 function HealthStat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border bg-muted/30 p-3">
+    <div className="rounded-2xl border bg-background/50 p-4">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="mt-1 font-medium">{value}</p>
     </div>

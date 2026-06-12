@@ -4,8 +4,11 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import type React from "react";
 import { type ProspectPriority, type ProspectStatus } from "@/types/prospect";
+import { ProspectScorePill } from "@/components/dashboard/prospect-score-pill";
+import { ProspectSignalList } from "@/components/dashboard/prospect-signal-list";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { EmptyState } from "@/components/dashboard/empty-state";
 import {
   ArrowUpRight,
   BarChart3,
@@ -421,8 +424,10 @@ export default async function DashboardPage() {
     .slice(0, 5);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-8 md:px-8">
+    <div className="min-h-screen">
+      <div className="pointer-events-none fixed inset-0 -z-10 bg-[radial-gradient(circle_at_top_left,rgba(201,168,76,0.10),transparent_28rem),radial-gradient(circle_at_top_right,rgba(34,197,94,0.08),transparent_26rem)]" />
+
+      <div className="mx-auto flex w-full max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6 md:px-8 md:py-8">
         <DashboardHero
           totalProspects={totalProspects}
           hotProspectsCount={hotProspects.length}
@@ -430,7 +435,7 @@ export default async function DashboardPage() {
           viewedReportsCount={viewedReportShares.length}
         />
 
-        <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <PremiumMetricCard
             label="Hot prospects"
             value={hotProspects.length}
@@ -608,7 +613,8 @@ function DashboardHero({
   viewedReportsCount: number;
 }) {
   return (
-    <section className="overflow-hidden rounded-2xl border bg-background shadow-sm">
+    <section className="overflow-hidden rounded-3xl border bg-card text-card-foreground shadow-sm">
+      {" "}
       <div className="relative p-6 md:p-8">
         <div className="absolute right-0 top-0 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
         <div className="absolute bottom-0 left-1/2 h-32 w-32 rounded-full bg-emerald-500/10 blur-3xl" />
@@ -630,7 +636,7 @@ function DashboardHero({
             </p>
           </div>
 
-          <div className="grid min-w-full gap-3 sm:grid-cols-3 lg:min-w-[420px]">
+          <div className="grid w-full gap-3 sm:grid-cols-3 lg:w-[420px] lg:shrink-0">
             <HeroStat label="Total prospects" value={totalProspects} />
             <HeroStat label="Hot" value={hotProspectsCount} />
             <HeroStat label="Overdue" value={overdueCount} />
@@ -665,9 +671,11 @@ function DashboardHero({
 
 function HeroStat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="rounded-xl border bg-background/70 p-4 shadow-sm backdrop-blur">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-bold">{value}</p>
+    <div className="rounded-2xl border bg-background/60 p-5 shadow-sm backdrop-blur">
+      <p className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-3 text-3xl font-bold tracking-tight">{value}</p>
     </div>
   );
 }
@@ -686,27 +694,50 @@ function PremiumMetricCard({
   tone?: "neutral" | "hot" | "blue" | "green" | "red";
 }) {
   const toneClassMap = {
-    neutral: "bg-muted text-foreground",
-    hot: "bg-amber-500/10 text-amber-700",
-    blue: "bg-blue-500/10 text-blue-700",
-    green: "bg-emerald-500/10 text-emerald-700",
-    red: "bg-destructive/10 text-destructive",
+    neutral: {
+      icon: "bg-muted text-muted-foreground",
+      glow: "from-muted/40",
+    },
+    hot: {
+      icon: "bg-amber-500/10 text-amber-700 dark:text-amber-300",
+      glow: "from-amber-500/10",
+    },
+    blue: {
+      icon: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
+      glow: "from-blue-500/10",
+    },
+    green: {
+      icon: "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
+      glow: "from-emerald-500/10",
+    },
+    red: {
+      icon: "bg-destructive/10 text-destructive dark:text-red-300",
+      glow: "from-red-500/10",
+    },
   };
 
+  const toneClasses = toneClassMap[tone];
+
   return (
-    <section className="rounded-2xl border bg-background p-5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <div className="flex items-start justify-between gap-4">
+    <section className="group relative overflow-hidden rounded-3xl border bg-card p-5 text-card-foreground shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
+      <div
+        className={`pointer-events-none absolute inset-x-0 top-0 h-24 bg-gradient-to-b ${toneClasses.glow} to-transparent opacity-80`}
+      />
+
+      <div className="relative flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-2 text-3xl font-bold tracking-tight">{value}</p>
+          <p className="text-sm font-medium text-muted-foreground">{label}</p>
+          <p className="mt-3 text-4xl font-bold tracking-tight">{value}</p>
         </div>
 
-        <div className={`rounded-xl p-2.5 ${toneClassMap[tone]}`}>
+        <div className={`rounded-2xl p-3 ${toneClasses.icon}`}>
           <Icon className="h-5 w-5" />
         </div>
       </div>
 
-      <p className="mt-4 text-sm text-muted-foreground">{description}</p>
+      <p className="relative mt-5 text-sm leading-6 text-muted-foreground">
+        {description}
+      </p>
     </section>
   );
 }
@@ -727,10 +758,10 @@ function CommandPanel({
   children: React.ReactNode;
 }) {
   return (
-    <section className="rounded-2xl border bg-background p-6 shadow-sm">
+    <section className="rounded-3xl border bg-card p-6 text-card-foreground shadow-sm md:p-7">
       <div className="mb-6 flex flex-col justify-between gap-4 md:flex-row md:items-start">
         <div className="flex gap-3">
-          <div className="mt-1 rounded-xl border bg-muted/40 p-2">
+          <div className="mt-1 rounded-2xl border bg-background/60 p-2.5 shadow-sm">
             <Icon className="h-5 w-5 text-muted-foreground" />
           </div>
 
@@ -738,7 +769,7 @@ function CommandPanel({
             <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
               {eyebrow}
             </p>
-            <h2 className="mt-1 text-xl font-semibold tracking-tight">
+            <h2 className="mt-1 text-2xl font-semibold tracking-tight">
               {title}
             </h2>
             <p className="mt-1 max-w-xl text-sm text-muted-foreground">
@@ -749,7 +780,6 @@ function CommandPanel({
 
         {action ? <div className="shrink-0">{action}</div> : null}
       </div>
-
       {children}
     </section>
   );
@@ -763,15 +793,11 @@ function PremiumEmptyState({
   description: string;
 }) {
   return (
-    <div className="rounded-xl border border-dashed bg-muted/20 p-6 text-center">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border bg-background">
-        <CheckCircle2 className="h-5 w-5 text-muted-foreground" />
-      </div>
-      <h3 className="mt-3 font-medium">{title}</h3>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-muted-foreground">
-        {description}
-      </p>
-    </div>
+    <EmptyState
+      title={title}
+      description={description}
+      className="bg-background/40 p-6"
+    />
   );
 }
 
@@ -779,39 +805,51 @@ function HotProspectCompactCard({ prospect }: { prospect: HotProspect }) {
   return (
     <Link
       href={`/dashboard/prospects/${prospect.id}`}
-      className="group block rounded-xl border bg-muted/20 p-4 transition hover:border-primary/30 hover:bg-muted/40"
+      className="group block rounded-3xl border bg-background/50 p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/60 hover:shadow-md"
     >
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
+      <div className="flex items-start justify-between gap-5">
+        <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="truncate font-semibold">{prospect.company_name}</h3>
-            <ArrowUpRight className="h-3.5 w-3.5 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
+            <h3 className="truncate text-lg font-semibold tracking-tight">
+              {prospect.company_name}
+            </h3>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-muted-foreground opacity-0 transition group-hover:opacity-100" />
           </div>
 
           <p className="mt-1 text-sm text-muted-foreground">
             {prospect.trade ?? "Unknown trade"}
             {prospect.city ? ` • ${prospect.city}` : ""}
           </p>
+
+          <div className="mt-4 flex flex-wrap gap-2">
+            <ProspectStatusBadge status={prospect.status} />
+            <ProspectPriorityBadge priority={prospect.priority} />
+
+            {prospect.reportViewCount > 0 ? (
+              <span className="inline-flex items-center rounded-full border border-emerald-300/70 bg-emerald-50 px-3 py-1 text-xs font-semibold leading-none text-emerald-700 shadow-sm dark:border-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300">
+                {prospect.reportViewCount} view
+                {prospect.reportViewCount === 1 ? "" : "s"}
+              </span>
+            ) : null}
+
+            {prospect.overdueNextActionCount > 0 ? (
+              <span className="inline-flex items-center rounded-full border border-red-300/70 bg-red-50 px-3 py-1 text-xs font-semibold leading-none text-red-700 shadow-sm dark:border-red-800 dark:bg-red-950/50 dark:text-red-300">
+                {prospect.overdueNextActionCount} overdue
+              </span>
+            ) : null}
+          </div>
         </div>
 
-        <div className="rounded-lg border bg-background px-3 py-2 text-center">
-          <p className="text-[10px] uppercase tracking-wide text-muted-foreground">
-            Score
-          </p>
-          <p className="text-lg font-bold">{prospect.score}</p>
-        </div>
+        <ProspectScorePill score={prospect.score} />
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
-        <ProspectStatusBadge status={prospect.status} />
-        <ProspectPriorityBadge priority={prospect.priority} />
-      </div>
-
-      {prospect.reasons.length > 0 ? (
-        <p className="mt-3 line-clamp-2 text-sm text-muted-foreground">
-          {prospect.reasons.slice(0, 3).join(" • ")}
+      <div className="mt-5 rounded-2xl border bg-card/70 p-4">
+        <p className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
+          Why this is hot
         </p>
-      ) : null}
+
+        <ProspectSignalList reasons={prospect.reasons} max={4} />
+      </div>
     </Link>
   );
 }
@@ -828,7 +866,7 @@ function PipelineStageCard({
   return (
     <Link
       href={href}
-      className="rounded-xl border bg-muted/20 p-4 transition hover:border-primary/30 hover:bg-muted/40"
+      className="group block rounded-2xl border bg-background/50 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/60 hover:shadow-md"
     >
       <div className="flex items-center justify-between gap-4">
         <div>
@@ -857,7 +895,7 @@ function NextActionPanel({
     <section className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <h3 className="font-semibold">{title}</h3>
-        <span className="rounded-full border bg-muted/40 px-2 py-0.5 text-xs text-muted-foreground">
+        <span className="rounded-full border bg-background/70 px-2.5 py-1 text-xs font-medium text-muted-foreground shadow-sm">
           {actions.length}
         </span>
       </div>
@@ -883,7 +921,7 @@ function NextActionDashboardCard({ action }: { action: NormalizedNextAction }) {
           ? `/dashboard/prospects/${action.prospect.id}`
           : "/dashboard/prospects"
       }
-      className="block rounded-xl border bg-muted/20 p-4 transition hover:border-primary/30 hover:bg-muted/40"
+      className="group block rounded-2xl border bg-background/50 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/60 hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -952,7 +990,7 @@ function FollowupDashboardCard({
           ? `/dashboard/prospects/${followup.prospect.id}`
           : "/dashboard/prospects"
       }
-      className="block rounded-xl border bg-muted/20 p-4 transition hover:border-primary/30 hover:bg-muted/40"
+      className="group block rounded-2xl border bg-background/50 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/60 hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-4">
         <div>
@@ -1019,7 +1057,7 @@ function ReportShareDashboardCard({ share }: { share: NormalizedReportShare }) {
           ? `/dashboard/prospects/${share.prospect.id}`
           : "/dashboard/prospects"
       }
-      className="block rounded-xl border bg-muted/20 p-4 transition hover:border-primary/30 hover:bg-muted/40"
+      className="group block rounded-2xl border bg-background/50 p-4 shadow-sm transition hover:-translate-y-0.5 hover:border-primary/40 hover:bg-muted/60 hover:shadow-md"
     >
       <div className="flex items-start justify-between gap-4">
         <div>

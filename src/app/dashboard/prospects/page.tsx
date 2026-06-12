@@ -117,25 +117,40 @@ export default async function ProspectsPage({
     search.length > 0 || status !== "all" || priority !== "all";
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Prospects</h1>
-          <p className="text-muted-foreground">
-            Track local contractors, audit opportunities, and outreach status.
-          </p>
+    <div className="mx-auto w-full max-w-7xl space-y-8 px-4 py-8 md:px-8">
+      <section className="rounded-3xl border bg-card p-6 text-card-foreground shadow-sm md:p-8">
+        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-muted-foreground">
+              Prospect Pipeline
+            </p>
+
+            <h1 className="mt-3 text-3xl font-bold tracking-tight md:text-5xl">
+              Contractor prospects
+            </h1>
+
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-muted-foreground md:text-base">
+              Track local contractors, audit opportunities, outreach status,
+              report activity, and next actions from one focused pipeline.
+            </p>
+          </div>
+
+          <AddProspectDialog />
         </div>
+      </section>
 
-        <AddProspectDialog />
-      </div>
+      <section className="rounded-3xl border bg-card p-4 shadow-sm md:p-5">
+        <ProspectsFilters search={search} status={status} priority={priority} />
 
-      <ProspectsFilters search={search} status={status} priority={priority} />
-
-      <div className="text-sm text-muted-foreground">
-        Showing {prospects.length}{" "}
-        {prospects.length === 1 ? "prospect" : "prospects"}
-        {hasFilters ? " matching your filters" : ""}
-      </div>
+        <div className="mt-4 rounded-2xl border bg-background/50 px-4 py-3 text-sm text-muted-foreground">
+          Showing{" "}
+          <span className="font-semibold text-foreground">
+            {prospects.length}
+          </span>{" "}
+          {prospects.length === 1 ? "prospect" : "prospects"}
+          {hasFilters ? " matching your filters" : ""}
+        </div>
+      </section>
 
       <ProspectsTable prospects={prospects} hasFilters={hasFilters} />
     </div>
